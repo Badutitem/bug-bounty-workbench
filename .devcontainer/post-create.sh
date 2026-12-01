@@ -15,7 +15,9 @@ go install -v github.com/tomnomnom/gf@latest || echo "FAIL: gf"
 go install -v github.com/tomnomnom/anew@latest || echo "FAIL: anew"
 go install -v github.com/lc/gau/v2/cmd/gau@latest || echo "FAIL: gau"
 
-# Python tools
-pip3 install --user --break-system-packages sqlmap dalfox 2>/dev/null || pip3 install --user sqlmap
+# dalfox is a Go tool, not a PyPI package, so pip can never install it
+go install -v github.com/hahwul/dalfox/v2@latest || echo "FAIL: dalfox"
+# sqlmap: Debian system python 3.12 is PEP 668 protected, pip refuses without a venv
+python3 -m venv /home/vscode/.venvs/bounty && /home/vscode/.venvs/bounty/bin/pip install -q sqlmap && ln -sf /home/vscode/.venvs/bounty/bin/sqlmap /home/vscode/go/bin/sqlmap || echo "FAIL: sqlmap (venv)"
 nuclei -update-templates || true
 echo "workbench ready: $(subfinder -version 2>&1 | head -1) / $(nuclei -version 2>&1 | head -1)"
