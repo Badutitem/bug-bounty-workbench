@@ -60,3 +60,28 @@
 - Dual-review buta sebelum filing. Filing $0, nunggu kata user.
 - Satu laporan Informative/NA makan 1 trial report — jangan file sebelum
   bukti kuat.
+
+## HASIL AKHIR — probe selesai 2 Des 2026, TIDAK ADA BYPASS, tidak ada yang di-file
+- Fase 1 (restricted key, probe.py): 11/11 sesuai harapan. Ditolak 403 di
+  semua yang harusnya ditolak.
+- Fase 2 (team member, probe2.py): tidak ada regresi #156520 — listIndexes
+  dan logs 403. Kunci member ternyata Search-only, hak dashboard tidak
+  diterjemahkan ke ACL kunci. Free tidak punya Team Advanced Permissions,
+  member dapat 9 hak bawaan + All Indices (perilaku Free, bukan temuan).
+- Lifecycle: member dihapus -> TEAM_KEY mati 403. Admin key diregenerasi ->
+  lama 403, baru 200. ATK_KEY tetap 200 sesudah regenerate.
+- Fase 3 (secured keys, probe3.py): 5/5. Pelebaran batas gagal 403, kunci
+  dipalsukan ditolak 403. Run pertama tidak sah (generator salah), run
+  ulang pakai algoritma resmi yang sah.
+- Fase 4/4b/4c (manajemen kunci, A/B tests): kunci restricted bisa baca
+  detail kuncinya SENDIRI (introspeksi, bukan bocor); baca kunci admin/
+  member 403. List A/B tests balas 200 tapi daftar kosong buat restricted.
+- Fase 6 (API lain, probe6.py): 10/10. Analytics ditolak 401, clear index
+  403, events 200 by design di host insights.
+- Fase 5 (dashboard web sebagai attacker bukan member): keempat URL app
+  owner ditolak/dialihkan/dibatasi ke app sendiri/404. Tidak ada data
+  owner yang terbuka. Catatan: halaman API Keys beralih diam-diam ke app
+  attacker sambil applicationId owner tetap di URL — tanpa pesan tolak,
+  tapi tanpa kunci owner yang terlihat.
+- ATK_KEY kedaluwarsa ~3 Des 08:51 WIB. .env cuma ada di codespace,
+  jangan pernah commit.
