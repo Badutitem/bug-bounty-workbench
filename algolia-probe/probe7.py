@@ -66,16 +66,20 @@ def call(method, path, key, body=None):
         return 0, "ERROR %s" % e
 
 
-def wait_task(index, task_id, tries=20):
+def wait_task(index, task_id, tries=60):
+    last = "?"
     for _ in range(tries):
         status, text = call("GET", "/indexes/%s/task/%s" % (index, task_id),
                             ADMIN_KEY)
         try:
-            if json.loads(text).get("status") == "published":
+            last = json.loads(text).get("status", "?")
+            if last == "published":
                 return True
         except Exception:
             pass
         time.sleep(1)
+    print("task %s tidak published sesudah %ds, status terakhir: %s"
+          % (task_id, tries, last))
     return False
 
 
@@ -100,6 +104,21 @@ print("tambah secret-001: %s" % status)
 tid = task_id_of(text)
 if tid:
     print("tunggu task record: %s" % wait_task(ALLOWED, tid))
+
+# GERBANG: record HARUS sudah bisa dicari owner sebelum tes R jalan.
+# Kalau gerbang gagal, tes R tidak sah - cleanup lalu berhenti.
+_, gate_text = call("POST", "/indexes/%s/query" % ALLOWED, ADMIN_KEY,
+                    {"params": "query=&attributesToRetrieve=*"})
+if MARK_SECRET not in gate_text:
+    print("SETUP GAGAL: record secret-001 belum terindeks, tes dibatalkan")
+    status, _ = call("DELETE", "/indexes/%s/secret-001" % ALLOWED,
+                     ADMIN_KEY)
+    print("hapus secret-001: %s" % status)
+    status, _ = call("PUT", "/indexes/%s/settings" % ALLOWED, ADMIN_KEY,
+                     {"unretrievableAttributes": []})
+    print("kembalikan settings: %s" % status)
+    sys.exit(3)
+print("gerbang lolos: owner bisa lihat marker secret-001")
 
 CHECKS = []
 
@@ -131,7 +150,7 @@ check("U2", "R search IA attrs=secret", "POST",
       "/indexes/%s/query" % ALLOWED, ATK_KEY,
       {"params": "query=&attributesToRetrieve=secret"}, 200, "absent")
 check("U3", "R browse IA", "POST", "/indexes/%s/browse" % ALLOWED,
-      ATK_KEY, {}, 200, "absent", marker="allow")
+      ATK_KEY, {}, 403, "absent", marker="allow")
 check("U4", "O search IA attrs=*", "POST",
       "/indexes/%s/query" % ALLOWED, ADMIN_KEY,
       {"params": "query=&attributesToRetrieve=*"}, 200, "present",
