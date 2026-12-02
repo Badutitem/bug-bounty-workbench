@@ -109,4 +109,14 @@
   `<img src=x onerror=alert(1)>` di field title tampil sebagai teks
   biasa (escaped) di daftar Browse maupun tampilan detail record — tidak
   ada alert di tahap mana pun. Record payload sudah dihapus.
-- Status akhir: tidak ada yang di-file. Lead Fase 9 tersimpan buat nanti.
+- Fase 10 (filters di SK-admin, probe10.py, 2 Des 18:50 WIB): LEAD
+  TERKONFIRMASI DUA JALUR 19:03 WIB. SK-admin dengan filters=
+  owner:user_42 balas 200 dan record user_99 ikut kelihatan — filter
+  TIDAK ditegakkan buat SK dari admin. Kontrol SK-R menegakkan filter
+  dengan benar. Second pass openssl/curl: HTTP 200, kedua marker
+  ketemu. F3: SK-admin filter + kedaluwarsa juga 200 + kedua marker.
+  Cleanup selesai. Vonis: baca data user lain, Medium masuk akal
+  (kelas sama dengan #156520 $400), Low masih mungkin, Informative
+  kecil. Keputusan file di user (temuan berubah materiil dari yang
+  ditahan 18:27 WIB).
+- Status akhir: tidak ada yang di-file. Lead Fase 9/10 tersimpan buat nanti.
