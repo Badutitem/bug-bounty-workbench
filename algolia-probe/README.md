@@ -85,3 +85,28 @@
   tapi tanpa kunci owner yang terlihat.
 - ATK_KEY kedaluwarsa ~3 Des 08:51 WIB. .env cuma ada di codespace,
   jangan pernah commit.
+
+## GALIAN LANJUTAN — 2 Des 2026 malam (sesudah verdict di atas)
+- Fase 7 (unretrievableAttributes, probe7.py): 5/5. Field `secret` yang
+  ditandai unretrievable tidak bocor ke kunci restricted, lewat search
+  biasa maupun minta langsung, browse ditolak 403. Run pertama tidak sah
+  (record belum terindeks, kontrol owner gagal) — run ulang pakai gerbang
+  indeksasi, baru sah. Cleanup: record dihapus, settings dikembalikan.
+- Fase 9 (secured key validUntil, probe9.py + probe9b.py): LEAD
+  TERKONFIRMASI DUA JALUR. Secured key dari kunci ADMIN dengan validUntil
+  kedaluwarsa tetap jalan 200 + marker (3 varian, termasuk validUntil
+  2020 dan tanpa batas index); second pass independen openssl + curl
+  juga 200 + marker. Sementara SK dari kunci restricted ditolak 400,
+  pesan server: "validUntil parameter expired". Dok resmi: validUntil =
+  "automatically expire", SK bisa dari main key mana pun. Kontra: helper
+  client Java bilang tidak boleh pakai Admin sebagai parent — tapi itu
+  batas client, server tetap terima. Vonis: perilaku nyata, severity
+  borderline Medium/Low (penyerang harus sudah pegang SK yang diterbitkan
+  sah, dampak cuma search). KEPUTUSAN USER 2 Des 18:27 WIB: TAHAN DULU,
+  JANGAN FILE. Tidak ada laporan yang di-file, tidak ada trial report
+  yang terpakai.
+- Fase 8 (stored XSS dashboard, 2 Des 18:40 WIB): NEGATIF. Payload
+  `<img src=x onerror=alert(1)>` di field title tampil sebagai teks
+  biasa (escaped) di daftar Browse maupun tampilan detail record — tidak
+  ada alert di tahap mana pun. Record payload sudah dihapus.
+- Status akhir: tidak ada yang di-file. Lead Fase 9 tersimpan buat nanti.
