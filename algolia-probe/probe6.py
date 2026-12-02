@@ -78,7 +78,9 @@ def check(cid, desc, method, url, body, expect, marker=None,
     else:
         ok = record_only or ((status == expect) and not lead)
     CHECKS.append({"id": cid, "desc": desc, "status": status,
-                   "expect": expect, "marker": has_marker,
+                   "expect": sorted(expect)
+                   if isinstance(expect, (set, list)) else expect,
+                   "marker": has_marker,
                    "lead": lead, "ok": ok, "body_snip": text[:200]})
     print("%s %-30s %s (harap %s) marker=%s lead=%s %s" % (
         cid, desc, status, expect, has_marker, lead,
