@@ -36,13 +36,14 @@
 1. Isi env (jangan pernah commit kunci):
    `OWNER_APP_ID`, `OWNER_ADMIN_KEY`, `ATK_KEY` (restricted key dari setup),
    `OWNER_SEARCH_KEY` (opsional, buat baseline).
-2. Setup owner (sekali): `python3 setup_owner.py` — catat restricted key yang
-   dicetak, simpan sebagai `ATK_KEY`.
+2. Setup owner (sekali): `set -a; source .env; set +a; python3 setup_owner.py` —
+   skrip baca env, bukan file .env langsung, jadi harus di-source dulu.
+   Catat restricted key yang dicetak, simpan sebagai `ATK_KEY`.
 3. Undang attacker sebagai team member dari dashboard owner (langkah manual,
    UI dashboard — tidak ada API publik buat invite). Hak paling rendah,
    batasi ke 1 index kalau dashboard Free ngasih opsi itu. Kalau Free tidak
    punya Team Advanced Permissions, catat itu sebagai temuan setup, bukan bug.
-4. Jalanin probe: `python3 probe.py` — hasil ke `results.json`.
+4. Jalanin probe: `set -a; source .env; set +a; python3 probe.py` — hasil ke `results.json`.
 5. Tiap klaim bypass wajib beda body, bukan cuma status code (Layer 7).
    Marker unik 8+ karakter, cek baseline dulu.
 
