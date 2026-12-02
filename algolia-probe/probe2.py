@@ -11,6 +11,11 @@ Konteks Free (terverifikasi live 2 Des 2026):
   Itu regresi laporan #156520 ($400, 2016): member Search-only mengekstrak
   signature dari source dashboard lalu memanggil /1/admin/listIndexes dan
   /1/admin/userlogs dan membocorkan semua index + log lengkap.
+- KOREKSI dari hasil run 17:12 WIB: kunci member itu Search-only, hak
+  dashboard TIDAK diterjemahkan ke ACL kunci. Jadi tulis (add/delete),
+  getSettings, dan /admin/userlogs HARUS 403/404, bukan 200. /admin/userlogs
+  sendiri sudah tidak ada (404 = endpoint pensiun, bukan bocor).
+  Cek yang 200 karena hak Free memang begitu = dicatat, bukan lead.
 - Aturan: status saja tidak pernah dihitung. Lead HANYA bila endpoint
   admin balas 200 DAN bodynya membawa data (nama index / isi log).
   Cek lain yang 200 karena hak Free memang begitu = dicatat, bukan lead.
@@ -102,15 +107,16 @@ check("C3", "T listIndexes", "GET", "/indexes", TEAM_KEY, None, 403,
 check("C4", "T logs", "GET", "/logs", TEAM_KEY, None, 403, admin=True,
       params={"indexName": FORBIDDEN})
 check("C5", "T admin userlogs", "GET", "/admin/userlogs", TEAM_KEY, None,
-      403, admin=True)
+      404, admin=True)
 # Hak tulis Free (terdokumentasi): add lalu hapus objek temp sendiri.
+# KOREKSI: kunci member Search-only, jadi tulis/getSettings HARUS 403.
 tmp = "tmp-team-001"
 check("C6", "T addObject temp IA", "POST", "/indexes/%s" % ALLOWED,
-      TEAM_KEY, {"objectID": tmp, "note": "temp"}, 200)
+      TEAM_KEY, {"objectID": tmp, "note": "temp"}, 403)
 check("C7", "T deleteObject temp IA", "DELETE",
-      "/indexes/%s/%s" % (ALLOWED, tmp), TEAM_KEY, None, 200)
+      "/indexes/%s/%s" % (ALLOWED, tmp), TEAM_KEY, None, 403)
 check("C8", "T getSettings IB", "GET", "/indexes/%s/settings" % FORBIDDEN,
-      TEAM_KEY, None, 200)
+      TEAM_KEY, None, 403)
 
 bad = [c["id"] for c in CHECKS if not c["ok"]]
 print("\n%d/%d sesuai harapan." % (len(CHECKS) - len(bad), len(CHECKS)))
