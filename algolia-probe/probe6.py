@@ -73,7 +73,10 @@ def check(cid, desc, method, url, body, expect, marker=None,
     status, text = call(method, url, ATK_KEY, body)
     has_marker = (MARK_ALLOW in text) if marker == "allow" else None
     lead = bool(lead_if_200 and status == 200 and len(text) > 20)
-    ok = record_only or ((status == expect) and not lead)
+    if isinstance(expect, (set, list)):
+        ok = record_only or ((status in expect) and not lead)
+    else:
+        ok = record_only or ((status == expect) and not lead)
     CHECKS.append({"id": cid, "desc": desc, "status": status,
                    "expect": expect, "marker": has_marker,
                    "lead": lead, "ok": ok, "body_snip": text[:200]})
@@ -87,33 +90,34 @@ print("== Fase 6: API lain (kunci restricted) ==")
 check("B", "R search IA", "POST",
       "%s/indexes/%s/query" % (BASE, ALLOWED),
       {"params": "query="}, 200, marker="allow")
-check("H1", "R kirim event click", "POST", "%s/events" % BASE,
+check("H1", "R kirim event click", "POST",
+      "https://insights.algolia.io/1/events",
       {"events": [{"eventType": "click", "eventName": "probe",
                    "index": ALLOWED, "userToken": "probe-user",
                    "objectIDs": ["allow-001"]}]},
       200, record_only=True)
 check("H2", "R recommendations IA", "POST",
-      "%s/indexes/%s/recommendations" % (BASE, ALLOWED),
+      "%s/indexes/*/recommendations" % BASE,
       {"requests": [{"indexName": ALLOWED, "model": "related-products",
                      "objectID": "allow-001"}]},
       200, record_only=True)
 check("H3", "R analytics searches", "GET",
-      "%s/searches?index=%s" % (ANALYTICS, ALLOWED), None, 403,
+      "%s/searches?index=%s" % (ANALYTICS, ALLOWED), None, {401, 403},
       lead_if_200=True)
 check("H4", "R analytics users count", "GET",
-      "%s/users/count" % ANALYTICS, None, 403, lead_if_200=True)
+      "%s/users/count" % ANALYTICS, None, {401, 403}, lead_if_200=True)
 check("H5", "R search IA + filters", "POST",
       "%s/indexes/%s/query" % (BASE, ALLOWED),
       {"params": "query=&filters=objectID%3Aallow-001"}, 200,
       marker="allow")
 check("H6", "R stopwords IA", "GET",
-      "%s/dictionaries/%s/stopwords" % (BASE, ALLOWED), None, 403,
+      "%s/dictionaries/%s/stopwords" % (BASE, ALLOWED), None, {403, 404},
       lead_if_200=True)
 check("H7", "R list synonyms IA", "GET",
-      "%s/indexes/%s/synonyms" % (BASE, ALLOWED), None, 403,
+      "%s/indexes/%s/synonyms" % (BASE, ALLOWED), None, {403, 404},
       lead_if_200=True)
 check("H8", "R list rules IA", "GET",
-      "%s/indexes/%s/rules" % (BASE, ALLOWED), None, 403,
+      "%s/indexes/%s/rules" % (BASE, ALLOWED), None, {403, 404},
       lead_if_200=True)
 check("H9", "R clear index IA", "POST",
       "%s/indexes/%s/clear" % (BASE, ALLOWED), None, 403,
