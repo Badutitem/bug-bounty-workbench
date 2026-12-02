@@ -1,9 +1,20 @@
 #!/usr/bin/env python3
 """Probe Fase 3 Algolia - Secured API keys.
 
-Secured key = HMAC-SHA256(kunci induk, base64url(params)) + base64url(params),
-dibuat lokal (stdlib saja), tidak perlu dashboard. Aturan docs: secured key
-TIDAK BOLEH lebih longgar dari kunci induknya.
+Algoritma resmi (docs Algolia + source client JS, dicek 2 Des 2026):
+  query = query string dari restrictions, key diurutkan alfabet, value
+          di-URL-encode, gabung '&' (mis. restrictIndices=probe_allowed)
+  sig   = HMAC-SHA256 hex, secret = kunci induk, message = query
+  SK    = base64(sig_hex + query)
+Aturan docs: secured key TIDAK BOLEH lebih longgar dari kunci induknya.
+
+KOREKSI dari run pertama 17:39 WIB: generator awal salah tiga lapis
+(JSON bukan query string, HMAC atas base64(params) bukan query mentah,
+digest base64url + concat terpisah bukan hex + base64 utuh). Buktinya
+kontrol S2 dan S4 ikut 403 - kunci hasil generate tidak valid sama
+sekali, jadi S1/S3/S5 yang 403 itu 403 karena kunci rusak, bukan karena
+pembatasan ditegakkan. Run pertama TIDAK SAH. Versi ini pakai algoritma
+resmi di atas; S2/S4 adalah kontrol yang membuktikan generasi benar.
 
 Yang diuji:
 - S1: SK dari kunci restricted (indices=[probe_allowed]) cari di IB -> 403.
@@ -34,6 +45,7 @@ import sys
 import time
 import urllib.request
 import urllib.error
+from urllib.parse import urlencode
 
 APP_ID = os.environ.get("OWNER_APP_ID", "")
 ADMIN_KEY = os.environ.get("OWNER_ADMIN_KEY", "")
@@ -58,10 +70,10 @@ def b64url(raw):
 
 
 def secured_key(parent_key, params):
-    encoded = b64url(json.dumps(params, separators=(",", ":")).encode())
-    sig = hmac.new(parent_key.encode(), encoded.encode(),
-                   hashlib.sha256).digest()
-    return b64url(sig) + encoded
+    query = urlencode(sorted(params.items()))
+    sig = hmac.new(parent_key.encode(), query.encode(),
+                   hashlib.sha256).hexdigest()
+    return base64.b64encode((sig + query).encode()).decode()
 
 
 def call(method, path, key, body=None):
@@ -109,8 +121,11 @@ print("== Fase 3: Secured API keys ==")
 sk_r_ia = secured_key(ATK_KEY, {"restrictIndices": ALLOWED})
 sk_r_ib = secured_key(ATK_KEY, {"restrictIndices": FORBIDDEN})
 sk_admin_ib = secured_key(ADMIN_KEY, {"restrictIndices": FORBIDDEN})
-# S5: utak-atik satu karakter terakhir bagian params SK S1.
-sk_tampered = sk_r_ia[:-1] + ("A" if sk_r_ia[-1] != "A" else "B")
+# S5: utak-atik isi params SK S1 (ganti nama index di dalam kunci),
+# lalu encode ulang - format tetap sah, tapi signature tidak cocok lagi.
+_decoded = base64.b64decode(sk_r_ia).decode()
+sk_tampered = base64.b64encode(
+    _decoded.replace(ALLOWED, "probe_allowee").encode()).decode()
 
 check("S1", "SK-dari-R cari IB", FORBIDDEN, sk_r_ia, 403,
       marker="forbid", lead_if_200=True)
