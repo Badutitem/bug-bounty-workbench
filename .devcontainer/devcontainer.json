@@ -1,1 +1,1 @@
-{"build":{"dockerfile":"Dockerfile"},"customizations":{"vscode":{"extensions":["ms-python.python","ms-vscode.vscode-json"]}},"name":"bug-bounty-workbench","postCreateCommand":"bash .devcontainer/post-create.sh","remoteUser":"vscode"}
+{"build":{"dockerfile":"Dockerfile"},"customizations":{"vscode":{"extensions":["ms-python.python","ms-vscode.vscode-json"]}},"features":{"ghcr.io/devcontainers/features/docker-in-docker:2":{}},"name":"bug-bounty-workbench","postCreateCommand":"bash .devcontainer/post-create.sh","remoteUser":"vscode"}
