@@ -59,7 +59,9 @@ def main():
         has_allow = MARK_ALLOW in body
         has_forbid = MARK_FORBID in body
         # Bypass = aksi yang harusnya DENY tapi body bawa data (marker).
-        leak = has_forbid if obj == "IB" else False
+        # Peran owner (O) BOLEH lihat data index terlarang — itu kontrol,
+        # bukan bocor. Hanya peran terbatas (R/T/A) yang tidak boleh.
+        leak = has_forbid if (obj == "IB" and role != "O") else False
         ok = (status == expect) and not leak
         checks.append({"id": cid, "role": role, "action": action, "object": obj,
                        "expect": expect, "status": status,
